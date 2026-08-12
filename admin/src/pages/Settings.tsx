@@ -299,7 +299,7 @@ const Settings = () => {
               <Field.Label>Episode content type</Field.Label>
               <SingleSelect
                 value={settings.mapping.contentType ?? ''}
-                onChange={(value: string) => setMappingType(String(value))}
+                onChange={(value: string | number) => setMappingType(String(value))}
                 placeholder="Pick a content type"
               >
                 {contentTypes.map((ct) => (
@@ -317,7 +317,7 @@ const Settings = () => {
                     <Field.Label>{field.label}</Field.Label>
                     <SingleSelect
                       value={settings.mapping[field.key] ?? ''}
-                      onChange={(value: string) =>
+                      onChange={(value: string | number) =>
                         patch(`mapping.${field.key}`, value === '' ? null : String(value))
                       }
                       placeholder="—"
@@ -342,7 +342,7 @@ const Settings = () => {
                 <Field.Label>Tag label field</Field.Label>
                 <SingleSelect
                   value={settings.mapping.tagsLabelField ?? ''}
-                  onChange={(value: string) =>
+                  onChange={(value: string | number) =>
                     patch('mapping.tagsLabelField', value === '' ? null : String(value))
                   }
                   placeholder="—"
@@ -363,7 +363,7 @@ const Settings = () => {
                 <Field.Label>Show name field</Field.Label>
                 <SingleSelect
                   value={settings.mapping.showLabelField ?? ''}
-                  onChange={(value: string) =>
+                  onChange={(value: string | number) =>
                     patch('mapping.showLabelField', value === '' ? null : String(value))
                   }
                   placeholder="—"
@@ -417,7 +417,7 @@ const Settings = () => {
               <Field.Label>Preset</Field.Label>
               <SingleSelect
                 value={settings.theme.preset}
-                onChange={(value: string) => {
+                onChange={(value: string | number) => {
                   patch('theme.preset', String(value));
                   patch('theme.overrides', {});
                 }}
