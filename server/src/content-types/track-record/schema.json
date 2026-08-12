@@ -1,0 +1,26 @@
+{
+  "kind": "collectionType",
+  "collectionName": "radiocult_track_records",
+  "info": {
+    "singularName": "track-record",
+    "pluralName": "track-records",
+    "displayName": "Radio Cult Track Record",
+    "description": "Bookkeeping for tracks uploaded to Radio Cult (managed by the Radio Cult Uploader plugin)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": { "visible": false },
+    "content-type-builder": { "visible": false }
+  },
+  "attributes": {
+    "contentTypeUid": { "type": "string", "required": true },
+    "entryDocumentId": { "type": "string", "required": true },
+    "trackId": { "type": "string" },
+    "uploadedAt": { "type": "datetime" },
+    "mixcloudRequestedAt": { "type": "datetime" },
+    "soundcloudRequestedAt": { "type": "datetime" },
+    "lastSyncedAt": { "type": "datetime" }
+  }
+}
