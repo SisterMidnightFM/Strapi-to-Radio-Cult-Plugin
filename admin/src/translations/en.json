@@ -1,1 +1,5 @@
-{}
+{
+  "plugin.name": "Radio Cult Uploader",
+  "settings.section": "Radio Cult Uploader",
+  "settings.link": "Configuration"
+}

@@ -49,8 +49,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
 
     testConnection: respond(async () => settings().testConnection()),
 
-    /** Theme only — readable by any admin (the uploader page needs it). */
-    theme: respond(async () => (await settings().get()).theme),
+    /**
+     * Theme + mapped content type — readable by any admin (the uploader page
+     * needs the theme, the edit-view side panel needs the content type).
+     */
+    uiConfig: respond(async () => {
+      const value = await settings().get();
+      return { theme: value.theme, contentType: value.mapping.contentType };
+    }),
 
     contentTypes: respond(async () => ({ contentTypes: mapping().listContentTypes() })),
 

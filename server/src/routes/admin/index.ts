@@ -70,8 +70,8 @@ export default {
     },
     {
       method: 'GET',
-      path: '/theme',
-      handler: 'settings.theme',
+      path: '/ui-config',
+      handler: 'settings.uiConfig',
       config: { policies: [] },
     },
   ],
