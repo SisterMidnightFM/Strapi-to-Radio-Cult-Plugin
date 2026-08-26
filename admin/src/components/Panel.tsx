@@ -165,15 +165,14 @@ const PanelContent = ({ documentId }: { documentId: string }) => {
 const PANEL_TITLE = 'Upload to Soundcloud/​Mixcloud/​Radio Cult';
 
 /**
- * The configured content type, cached module-level: the panel function is
- * called on every edit-view render and must answer synchronously, so the
- * first render(s) return null while the config loads and the panel appears
- * on the next re-render.
+ * The configured content type, cached module-level so the request is made
+ * once per admin session rather than once per edit-view mount. `undefined`
+ * means "not loaded yet", `null` means "could not be loaded".
  */
 let configuredType: string | null | undefined;
 let configPromise: Promise<void> | null = null;
 
-const ensureConfigLoaded = () => {
+const loadConfig = (): Promise<void> => {
   configPromise ??= fetchUiConfig()
     .then(({ contentType }) => {
       configuredType = contentType;
@@ -181,19 +180,34 @@ const ensureConfigLoaded = () => {
     .catch(() => {
       configuredType = null;
     });
+  return configPromise;
 };
 
 /**
- * PanelComponent for content-manager's addEditViewSidePanel. Called as a
- * plain function during render — it must not use hooks itself; everything
- * stateful lives in the components above.
+ * PanelComponent for content-manager's addEditViewSidePanel.
+ *
+ * content-manager calls this inside a React component (see its
+ * DescriptionComponentRenderer), so hooks are allowed here — and they are
+ * required: that wrapper is memoised on props, so a panel that returns null
+ * while its config loads is never re-rendered when the config arrives. The
+ * state update below is what brings the panel back.
  */
 export const RadioCultPanel = (props: { model: string; documentId?: string }) => {
-  if (configuredType === undefined) {
-    ensureConfigLoaded();
-    return null;
-  }
-  if (configuredType !== props.model) return null;
+  const [resolvedType, setResolvedType] = React.useState<string | null | undefined>(configuredType);
+
+  React.useEffect(() => {
+    if (configuredType !== undefined) return; // already cached
+    let active = true;
+    loadConfig().finally(() => {
+      if (active) setResolvedType(configuredType);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (resolvedType === undefined) return null;
+  if (resolvedType !== props.model) return null;
   if (!props.documentId) {
     return {
       title: PANEL_TITLE,
