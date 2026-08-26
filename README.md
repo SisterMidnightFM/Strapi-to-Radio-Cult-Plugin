@@ -12,7 +12,7 @@ Built by [Sister Midnight FM](https://radio.sistermidnight.org/), a community ra
 - **Edit-view side panel** on your episode content type showing upload/publish state, with a button to open the uploader.
 - **Title sync**: renaming an episode in Strapi renames the Radio Cult track.
 - **Works with *your* content model**: a settings page maps your own content type and field names — nothing is imposed on your schema, and the plugin keeps its bookkeeping in its own hidden content type.
-- **Themeable**: colour presets, per-token colour overrides and your own logo on the uploader page.
+- **Themeable**: colour presets, a handful of colour overrides, a font (system or Google Fonts) and your own logo on the uploader page.
 
 ## Requirements
 
@@ -61,7 +61,8 @@ Open **Settings → Radio Cult Uploader → Configuration**:
    | Show relation | relation | Optional — names the uploader browser tab |
 
 3. **Publish defaults** — default artist (your station name) and default publish description.
-4. **Uploader theme** — pick a preset (Paper, Midnight, Slate), override any colour token, set a station name and a logo (upload the logo in the Media Library and paste its URL). The preview updates live.
+4. **Uploader theme** — pick a preset (Paper, Midnight, Slate), a font (the system font or one of the bundled Google Fonts), tweak the six main colours, and set a station name and a logo (upload the logo in the Media Library and paste its URL). The preview updates live.
+   Google Fonts are fetched from `fonts.googleapis.com` / `fonts.gstatic.com` when a Google font is selected. If you have tightened `strapi::security`'s CSP, add those hosts to `style-src` and `font-src`, or stay on **System default**.
 5. Check **Diagnostics** at the bottom — it warns if your Node version or body-size limit will block uploads, or if cron is disabled.
 
 ### Permissions

@@ -1,6 +1,6 @@
 /**
  * Plugin settings page: Radio Cult credentials, content-type field mapping,
- * publish defaults, uploader theme (preset + per-token overrides + logo) and
+ * publish defaults, uploader theme (preset + font + colour overrides + logo) and
  * environment diagnostics.
  */
 
@@ -31,11 +31,15 @@ import {
   testConnection,
 } from '../api';
 import {
+  EDITABLE_TOKENS,
+  FONTS,
   PRESETS,
-  TOKEN_LABELS,
+  googleFontHref,
+  pickEditableOverrides,
+  resolveFont,
   resolveTokens,
   tokensToCssVars,
-  type ThemeTokens,
+  useGoogleFont,
 } from '../theme/tokens';
 
 type Diagnostics = Awaited<ReturnType<typeof fetchDiagnostics>>;
@@ -58,6 +62,60 @@ const MAPPING_FIELDS: {
 
 const isHex = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
 
+/** Colour swatch + hex box. Every editable token is a hex colour, so the
+ *  swatch is always a real <input type="color"> picker. */
+const ColorField = ({
+  label,
+  hint,
+  value,
+  overridden,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  overridden: boolean;
+  onChange: (value: string) => void;
+}) => (
+  <Flex gap={2} alignItems="center">
+    <input
+      type="color"
+      aria-label={label}
+      value={isHex(value) ? value : '#000000'}
+      style={{
+        width: 34,
+        height: 34,
+        flex: 'none',
+        padding: 0,
+        border: '1px solid rgba(0,0,0,.2)',
+        borderRadius: 6,
+        background: 'none',
+        cursor: 'pointer',
+      }}
+      onChange={(e) => onChange(e.target.value)}
+    />
+    <Box style={{ minWidth: 0, flex: 1 }}>
+      <Typography variant="pi" fontWeight={overridden ? 'bold' : undefined} ellipsis title={hint}>
+        {label}
+      </Typography>
+      <input
+        type="text"
+        aria-label={`${label} hex value`}
+        value={value}
+        style={{
+          width: '100%',
+          fontSize: 11,
+          fontFamily: 'monospace',
+          border: '1px solid rgba(0,0,0,.15)',
+          borderRadius: 4,
+          padding: '2px 6px',
+        }}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </Box>
+  </Flex>
+);
+
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <Box background="neutral0" hasRadius shadow="filterShadow" padding={6} marginBottom={6}>
     <Typography variant="delta" tag="h2">
@@ -75,7 +133,11 @@ const Settings = () => {
   const [saving, setSaving] = React.useState(false);
   const [testing, setTesting] = React.useState(false);
   const [message, setMessage] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [testResult, setTestResult] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [dirty, setDirty] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  useGoogleFont(googleFontHref(resolveFont(settings?.theme)));
 
   React.useEffect(() => {
     Promise.all([fetchSettings(), fetchContentTypes(), fetchDiagnostics()])
@@ -105,6 +167,7 @@ const Settings = () => {
   const selectedType = contentTypes.find((ct) => ct.uid === settings.mapping.contentType);
 
   const patch = (path: string, value: unknown) => {
+    setDirty(true);
     setSettings((current) => {
       if (!current) return current;
       const next: any = structuredClone(current);
@@ -117,6 +180,7 @@ const Settings = () => {
   };
 
   const setMappingType = (uid: string) => {
+    setDirty(true);
     const ct = contentTypes.find((c) => c.uid === uid);
     // Auto-match fields by name/type so most users never map by hand.
     const auto = (kinds: string[], nameHints: RegExp): string | null => {
@@ -156,11 +220,12 @@ const Settings = () => {
         },
         mapping: settings.mapping,
         defaults: settings.defaults,
-        theme: settings.theme,
+        theme: { ...settings.theme, overrides: pickEditableOverrides(settings.theme.overrides) },
       };
       const next = await saveSettings(payload);
       setSettings(next);
       setApiKeyInput('');
+      setDirty(false);
       setMessage({ ok: true, text: 'Settings saved' });
     } catch (error) {
       setMessage({ ok: false, text: apiError(error) });
@@ -169,18 +234,26 @@ const Settings = () => {
     }
   };
 
+  /**
+   * The test runs against the *saved* credentials, so a failure right after
+   * editing the key or station ID usually just means the changes were never
+   * saved — say so rather than leaving the user to guess.
+   */
   const runTest = async () => {
     setTesting(true);
     setMessage(null);
+    setTestResult(null);
     try {
       const result = await testConnection();
-      setMessage({ ok: result.ok, text: result.message });
+      setTestResult({ ok: result.ok, text: result.message });
     } catch (error) {
-      setMessage({ ok: false, text: apiError(error) });
+      setTestResult({ ok: false, text: apiError(error) });
     } finally {
       setTesting(false);
     }
   };
+
+  const unsavedChanges = dirty || apiKeyInput !== '';
 
   const targetAttributesFor = (relationKey: string): string[] => {
     const relationField = settings.mapping[relationKey];
@@ -279,9 +352,29 @@ const Settings = () => {
             </Field.Root>
           </Grid.Item>
           <Grid.Item col={6} s={12} direction="column" alignItems="flex-start" justifyContent="flex-end">
-            <Button variant="secondary" onClick={runTest} loading={testing}>
-              Test connection
-            </Button>
+            {/* button first, result label to its right */}
+            <Flex gap={3} alignItems="center" wrap="wrap">
+              <Button variant="secondary" onClick={runTest} loading={testing}>
+                Test connection
+              </Button>
+              {testResult ? (
+                <Typography
+                  textColor={testResult.ok ? 'success600' : 'danger600'}
+                  fontWeight="semiBold"
+                >
+                  {testResult.text}
+                </Typography>
+              ) : null}
+            </Flex>
+            {testResult && !testResult.ok ? (
+              <Box paddingTop={2}>
+                <Typography variant="pi" textColor="neutral600">
+                  {unsavedChanges
+                    ? 'You have unsaved changes — the test uses the saved API key and station ID, so hit Save first, then test again.'
+                    : 'The test uses the saved API key and station ID. If you have just changed them, save your settings before testing again.'}
+                </Typography>
+              </Box>
+            ) : null}
           </Grid.Item>
         </Grid.Root>
       </Section>
@@ -431,6 +524,22 @@ const Settings = () => {
             </Field.Root>
           </Grid.Item>
           <Grid.Item col={4} s={12} direction="column" alignItems="stretch">
+            <Field.Root hint="Google Fonts are loaded on the uploader page as needed">
+              <Field.Label>Font</Field.Label>
+              <SingleSelect
+                value={settings.theme.fontFamily ?? 'system'}
+                onChange={(value: string | number) => patch('theme.fontFamily', String(value))}
+              >
+                {Object.entries(FONTS).map(([key, font]) => (
+                  <SingleSelectOption key={key} value={key}>
+                    {font.label}
+                  </SingleSelectOption>
+                ))}
+              </SingleSelect>
+              <Field.Hint />
+            </Field.Root>
+          </Grid.Item>
+          <Grid.Item col={4} s={12} direction="column" alignItems="stretch">
             <Field.Root hint="Shown under the page heading and in the tab">
               <Field.Label>Station name</Field.Label>
               <TextInput
@@ -459,73 +568,37 @@ const Settings = () => {
 
         <Box paddingTop={4}>
           <Typography variant="sigma" textColor="neutral600">
-            Colours (override any preset token)
+            Colours
           </Typography>
+          <Box paddingTop={1} paddingBottom={2}>
+            <Typography variant="pi" textColor="neutral600">
+              Tweak the handful of colours the uploader is built from — everything else (cards,
+              borders, shadows, status colours) follows the preset.
+            </Typography>
+          </Box>
           <Box paddingTop={2}>
-            <Grid.Root gap={2}>
-              {(Object.keys(TOKEN_LABELS) as (keyof ThemeTokens)[]).map((token) => {
-                const value = effectiveTokens[token];
-                const overridden = settings.theme.overrides?.[token] !== undefined;
-                return (
-                  <Grid.Item key={token} col={4} s={6} direction="column" alignItems="stretch">
-                    <Flex gap={2} alignItems="center">
-                      {isHex(value) ? (
-                        <input
-                          type="color"
-                          value={value}
-                          style={{ width: 32, height: 32, border: 'none', background: 'none', cursor: 'pointer' }}
-                          onChange={(e) =>
-                            patch('theme.overrides', {
-                              ...settings.theme.overrides,
-                              [token]: e.target.value,
-                            })
-                          }
-                        />
-                      ) : (
-                        <span
-                          title={value}
-                          style={{
-                            width: 28,
-                            height: 28,
-                            borderRadius: 6,
-                            border: '1px solid rgba(0,0,0,.2)',
-                            background: value,
-                            flex: 'none',
-                          }}
-                        />
-                      )}
-                      <Box style={{ minWidth: 0, flex: 1 }}>
-                        <Typography variant="pi" fontWeight={overridden ? 'bold' : undefined} ellipsis>
-                          {TOKEN_LABELS[token]}
-                        </Typography>
-                        <input
-                          type="text"
-                          value={value}
-                          style={{
-                            width: '100%',
-                            fontSize: 11,
-                            fontFamily: 'monospace',
-                            border: '1px solid rgba(0,0,0,.15)',
-                            borderRadius: 4,
-                            padding: '2px 6px',
-                          }}
-                          onChange={(e) =>
-                            patch('theme.overrides', {
-                              ...settings.theme.overrides,
-                              [token]: e.target.value,
-                            })
-                          }
-                        />
-                      </Box>
-                    </Flex>
-                  </Grid.Item>
-                );
-              })}
+            <Grid.Root gap={3}>
+              {EDITABLE_TOKENS.map(({ key, label, hint }) => (
+                <Grid.Item key={key} col={4} s={6} direction="column" alignItems="stretch">
+                  <ColorField
+                    label={label}
+                    hint={hint}
+                    value={effectiveTokens[key]}
+                    overridden={settings.theme.overrides?.[key] !== undefined}
+                    onChange={(value) =>
+                      patch('theme.overrides', {
+                        ...pickEditableOverrides(settings.theme.overrides),
+                        [key]: value,
+                      })
+                    }
+                  />
+                </Grid.Item>
+              ))}
             </Grid.Root>
           </Box>
           <Box paddingTop={3}>
             <Button variant="tertiary" onClick={() => patch('theme.overrides', {})}>
-              Reset overrides to preset
+              Reset colours to preset
             </Button>
           </Box>
         </Box>
@@ -541,7 +614,7 @@ const Settings = () => {
               marginTop: 8,
               borderRadius: 12,
               padding: 24,
-              fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif',
+              fontFamily: resolveFont(settings.theme).stack,
               background: `linear-gradient(160deg, ${effectiveTokens.pageBg}, ${effectiveTokens.pageBgDeep})`,
               color: effectiveTokens.text,
             }}

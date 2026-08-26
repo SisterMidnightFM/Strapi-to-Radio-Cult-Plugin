@@ -33,8 +33,10 @@ export interface FieldMap {
 
 export interface ThemeSettings {
   preset: string;
-  /** Per-token colour overrides, e.g. { paper: '#C0B7AF' }. */
+  /** Per-token colour overrides, e.g. { pageBg: '#C0B7AF' }. */
   overrides: Record<string, string>;
+  /** Uploader font: 'system' or a Google font key (see admin FONTS). */
+  fontFamily: string;
   /** Logo image URL (media library file) shown in the uploader header. */
   logoUrl: string | null;
   /** Station / site name shown under the uploader heading. */
@@ -63,7 +65,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
     showLabelField: null,
   },
   defaults: { artist: '', description: '' },
-  theme: { preset: 'paper', overrides: {}, logoUrl: null, stationName: '' },
+  theme: { preset: 'paper', overrides: {}, fontFamily: 'system', logoUrl: null, stationName: '' },
 };
 
 const deepMerge = <T extends Record<string, any>>(base: T, patch: any): T => {

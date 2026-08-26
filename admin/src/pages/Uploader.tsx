@@ -23,7 +23,13 @@ import {
   uploadTrack,
   apiError,
 } from '../api';
-import { resolveTokens, tokensToCssVars, type ThemeSettings } from '../theme/tokens';
+import {
+  googleFontHref,
+  resolveFont,
+  themeToCssVars,
+  useGoogleFont,
+  type ThemeSettings,
+} from '../theme/tokens';
 
 const POLL_MS = 30_000;
 const MAX_BYTES = 750 * 1024 * 1024;
@@ -50,7 +56,7 @@ let nextId = 1;
 /* ------------------------------------------------------------------ */
 
 const Page = styled.div`
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--rcu-fontFamily, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   background: linear-gradient(160deg, var(--rcu-pageBg), var(--rcu-pageBgDeep) 100%);
   background-attachment: fixed;
   color: var(--rcu-text);
@@ -764,6 +770,9 @@ const Uploader = () => {
     loadStatus(false);
   }, [loadStatus]);
 
+  /* pull in the chosen Google font (no-op for the system stack) */
+  useGoogleFont(googleFontHref(resolveFont(theme)));
+
   /* poll while publishing */
   const anyPublishing = PLATFORMS.some((p) => status?.platforms[p].state === 'publishing');
   React.useEffect(() => {
@@ -921,7 +930,7 @@ const Uploader = () => {
   };
 
   /* ---------- render ---------- */
-  const cssVars = tokensToCssVars(resolveTokens(theme)) as React.CSSProperties;
+  const cssVars = themeToCssVars(theme) as React.CSSProperties;
   const stationName = theme?.stationName || '';
 
   const hasTrack = !!status?.trackId;

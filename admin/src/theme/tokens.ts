@@ -1,9 +1,12 @@
 /**
  * Uploader page theme system. A theme is a flat map of colour tokens; presets
- * provide complete maps and the settings page lets users override any token
- * (plus set a logo). Tokens are applied as CSS custom properties (--rcu-*) on
- * the uploader page wrapper.
+ * provide complete maps and the settings page lets users override a small,
+ * curated subset of them (see EDITABLE_TOKENS) plus the font, logo and station
+ * name. Tokens are applied as CSS custom properties (--rcu-*) on the uploader
+ * page wrapper.
  */
+
+import * as React from 'react';
 
 export interface ThemeTokens {
   /** Page background gradient, light end. */
@@ -45,26 +48,110 @@ export interface ThemeTokens {
   vinylMid: string;
 }
 
-export const TOKEN_LABELS: Record<keyof ThemeTokens, string> = {
-  pageBg: 'Page background',
-  pageBgDeep: 'Page background (gradient end)',
-  text: 'Text',
-  textDim: 'Secondary text',
-  contrast: 'Contrast (headings/buttons gradient)',
-  card: 'Card background',
-  cardBorder: 'Borders',
-  inputBg: 'Input background',
-  sunk: 'Sunken areas (log, progress track)',
-  green: 'Success',
-  amber: 'Warning',
-  red: 'Error',
-  mixcloud: 'Mixcloud accent',
-  soundcloud: 'SoundCloud accent',
-  buttonText: 'Button text',
-  shadow: 'Shadow (strong)',
-  shadowSoft: 'Shadow (soft) / focus ring',
-  vinylDark: 'Vinyl (dark groove)',
-  vinylMid: 'Vinyl (light groove)',
+/**
+ * The only tokens the settings page exposes. Deliberately short — everything
+ * else follows the preset — and deliberately all plain hex, so every one of
+ * them gets a real colour picker rather than a read-only swatch.
+ */
+export const EDITABLE_TOKENS: { key: keyof ThemeTokens; label: string; hint: string }[] = [
+  { key: 'pageBg', label: 'Background', hint: 'Top of the page gradient' },
+  { key: 'pageBgDeep', label: 'Background (gradient end)', hint: 'Bottom of the page gradient' },
+  { key: 'text', label: 'Text', hint: 'Headings, body text and filled buttons' },
+  { key: 'textDim', label: 'Secondary text', hint: 'Hints, labels and captions' },
+  { key: 'contrast', label: 'Accent', hint: 'Second colour in heading and button gradients' },
+  { key: 'buttonText', label: 'Button text', hint: 'Text on filled buttons and step badges' },
+];
+
+export const EDITABLE_TOKEN_KEYS = EDITABLE_TOKENS.map((t) => t.key);
+
+/** Drops any stored override that is no longer user-editable. */
+export const pickEditableOverrides = (
+  overrides: Partial<ThemeTokens> | null | undefined
+): Partial<ThemeTokens> =>
+  Object.fromEntries(
+    Object.entries(overrides ?? {}).filter(([key]) =>
+      EDITABLE_TOKEN_KEYS.includes(key as keyof ThemeTokens)
+    )
+  );
+
+export interface FontOption {
+  label: string;
+  /** CSS font-family stack. */
+  stack: string;
+  /** Google Fonts css2 `family=` value, or null for the system stack. */
+  google: string | null;
+}
+
+const SYSTEM_STACK = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+
+/** System default plus a handful of Google Fonts, loaded on demand. */
+export const FONTS: Record<string, FontOption> = {
+  system: { label: 'System default', stack: SYSTEM_STACK, google: null },
+  inter: {
+    label: 'Inter',
+    stack: `'Inter', ${SYSTEM_STACK}`,
+    google: 'Inter:wght@400;600;700;800',
+  },
+  'dm-sans': {
+    label: 'DM Sans',
+    stack: `'DM Sans', ${SYSTEM_STACK}`,
+    google: 'DM+Sans:wght@400;500;700',
+  },
+  poppins: {
+    label: 'Poppins',
+    stack: `'Poppins', ${SYSTEM_STACK}`,
+    google: 'Poppins:wght@400;600;700;800',
+  },
+  'space-grotesk': {
+    label: 'Space Grotesk',
+    stack: `'Space Grotesk', ${SYSTEM_STACK}`,
+    google: 'Space+Grotesk:wght@400;500;700',
+  },
+  'work-sans': {
+    label: 'Work Sans',
+    stack: `'Work Sans', ${SYSTEM_STACK}`,
+    google: 'Work+Sans:wght@400;600;700;800',
+  },
+  'libre-franklin': {
+    label: 'Libre Franklin',
+    stack: `'Libre Franklin', ${SYSTEM_STACK}`,
+    google: 'Libre+Franklin:wght@400;600;700;800',
+  },
+  'playfair-display': {
+    label: 'Playfair Display (serif)',
+    stack: `'Playfair Display', Georgia, serif`,
+    google: 'Playfair+Display:wght@400;600;700;800',
+  },
+  'ibm-plex-mono': {
+    label: 'IBM Plex Mono',
+    stack: `'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace`,
+    google: 'IBM+Plex+Mono:wght@400;500;700',
+  },
+};
+
+export const DEFAULT_FONT = 'system';
+
+export const resolveFont = (theme: Partial<ThemeSettings> | null | undefined): FontOption =>
+  FONTS[theme?.fontFamily ?? DEFAULT_FONT] ?? FONTS[DEFAULT_FONT];
+
+/** Google Fonts stylesheet URL for a font, or null when none is needed. */
+export const googleFontHref = (font: FontOption): string | null =>
+  font.google ? `https://fonts.googleapis.com/css2?family=${font.google}&display=swap` : null;
+
+/**
+ * Loads a Google Fonts stylesheet on demand. Links are keyed by href and left
+ * in <head> once added, so switching back and forth in settings is instant and
+ * nothing is fetched twice.
+ */
+export const useGoogleFont = (href: string | null) => {
+  React.useEffect(() => {
+    if (!href || document.querySelector(`link[data-rcu-font][href="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-rcu-font', '');
+    document.head.appendChild(link);
+  }, [href]);
 };
 
 /** Neutral warm-paper light theme (the plugin default). */
@@ -145,6 +232,8 @@ export const PRESETS: Record<string, { label: string; tokens: ThemeTokens }> = {
 export interface ThemeSettings {
   preset: string;
   overrides: Partial<ThemeTokens>;
+  /** Key into FONTS. */
+  fontFamily: string;
   logoUrl: string | null;
   stationName: string;
 }
@@ -152,9 +241,17 @@ export interface ThemeSettings {
 /** Effective tokens: preset (falling back to paper) + user overrides. */
 export const resolveTokens = (theme: Partial<ThemeSettings> | null | undefined): ThemeTokens => ({
   ...(PRESETS[theme?.preset ?? 'paper'] ?? PRESETS.paper).tokens,
-  ...(theme?.overrides ?? {}),
+  ...pickEditableOverrides(theme?.overrides),
 });
 
 /** CSS custom properties for the uploader wrapper. */
 export const tokensToCssVars = (tokens: ThemeTokens): Record<string, string> =>
   Object.fromEntries(Object.entries(tokens).map(([key, value]) => [`--rcu-${key}`, value]));
+
+/** Colour vars plus the font var, ready to spread onto a wrapper's style. */
+export const themeToCssVars = (
+  theme: Partial<ThemeSettings> | null | undefined
+): Record<string, string> => ({
+  ...tokensToCssVars(resolveTokens(theme)),
+  '--rcu-fontFamily': resolveFont(theme).stack,
+});
