@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "1.0.0",
   "keywords": [
     "strapi",
     "strapi-plugin",
@@ -31,7 +31,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "logo.png"
   ],
   "scripts": {
     "build": "strapi-plugin build",
@@ -39,7 +40,8 @@
     "watch:link": "strapi-plugin watch:link",
     "verify": "strapi-plugin verify",
     "test:ts:front": "tsc -p admin/tsconfig.json --noEmit",
-    "test:ts:back": "tsc -p server/tsconfig.json --noEmit"
+    "test:ts:back": "tsc -p server/tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build && npm run verify"
   },
   "dependencies": {
     "node-id3": "^0.2.6"
@@ -83,5 +85,13 @@
   "author": "Tom Willis <tom.willis123456@gmail.com>",
   "engines": {
     "node": ">=20.0.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SisterMidnightFM/Strapi-to-Radio-Cult-Plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SisterMidnightFM/Strapi-to-Radio-Cult-Plugin/issues"
+  },
+  "homepage": "https://github.com/SisterMidnightFM/Strapi-to-Radio-Cult-Plugin#readme"
 }

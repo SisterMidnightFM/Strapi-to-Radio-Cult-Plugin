@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./logo.png" alt="Strapi + Radio Cult" width="180">
+</p>
+
 # Radio Cult Uploader for Strapi
 
 Upload radio show episodes to [Radio Cult](https://www.radiocult.fm/) and publish them onward to **SoundCloud** and **Mixcloud** — straight from the Strapi admin.
@@ -119,3 +123,7 @@ npm run verify       # pre-publish checks
 ## License
 
 [MIT](./LICENSE)
+
+## Issues
+
+Bugs and feature requests: [GitHub issues](https://github.com/SisterMidnightFM/Strapi-to-Radio-Cult-Plugin/issues).
