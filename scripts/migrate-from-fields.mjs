@@ -18,7 +18,11 @@
  *   RCU_DRY_RUN           [false]  set to "true" to only print what would happen
  */
 
-import { createStrapi, compileStrapi } from '@strapi/strapi';
+// Strapi's ESM build cannot be imported under Node 20+ (@strapi/core pulls in
+// lodash/fp as a directory import), so load the CommonJS build instead.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { createStrapi, compileStrapi } = require('@strapi/strapi');
 
 const UID = process.env.RCU_SOURCE_UID ?? 'api::episode.episode';
 const F_TRACK = process.env.RCU_FIELD_TRACK_ID ?? 'RadioCultTrackId';
