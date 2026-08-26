@@ -20,7 +20,7 @@ Built by [Sister Midnight FM](https://radio.sistermidnight.org/), a community ra
 
 ## Requirements
 
-- Strapi **v5**
+- Strapi **v5** (any 5.x, including installs still on the `@strapi/design-system` 2.0.0-rc line)
 - Node **20+** (uploads stream files with `fs.openAsBlob`)
 - A Radio Cult station with API access; third-party publishing (SoundCloud/Mixcloud) needs a Radio Cult plan that includes the Connect endpoints (Premium/Business or the Connect add-on)
 
