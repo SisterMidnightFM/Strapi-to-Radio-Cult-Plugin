@@ -1,0 +1,63 @@
+name: Publish to npm
+
+# Publishes whenever the version in package.json is one npm has not seen
+# before, so a release is just a version bump on main. Pushes that do not
+# change the version build and test, then stop short of publishing.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag step pushes back
+      id-token: write # required for npm provenance
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: |
+          npm run test:ts:front
+          npm run test:ts:back
+
+      # prepublishOnly runs build + verify, but do it here too so a broken
+      # build fails the run even when there is nothing to publish.
+      - name: Build and verify
+        run: |
+          npm run build
+          npm run verify
+
+      - name: Is this version already on npm?
+        id: check
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "strapi-plugin-radiocult-uploader@$version" version >/dev/null 2>&1; then
+            echo "Version $version is already published — nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version $version is new — publishing."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        if: steps.check.outputs.publish == 'true'
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Tag the release
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          git tag "v${{ steps.check.outputs.version }}"
+          git push origin "v${{ steps.check.outputs.version }}"
