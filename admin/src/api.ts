@@ -55,7 +55,7 @@ export interface ContentTypeInfo {
 export interface SettingsPayload {
   credentials: { stationId: string; enabled: boolean; apiKeySet: boolean };
   mapping: Record<string, string | null>;
-  defaults: { artist: string; description: string };
+  defaults: { artist: string; description: string; trackTag: string };
   theme: ThemeSettings;
   envLocks: { apiKey: boolean; stationId: boolean; enabled: boolean };
 }

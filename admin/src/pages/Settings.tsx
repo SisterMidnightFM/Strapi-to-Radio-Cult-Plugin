@@ -488,6 +488,19 @@ const Settings = () => {
               <Field.Hint />
             </Field.Root>
           </Grid.Item>
+          <Grid.Item col={6} s={12} direction="column" alignItems="stretch">
+            <Field.Root hint="Added to every track uploaded to Radio Cult, and created there if missing. Not sent to Mixcloud / SoundCloud. Leave blank for none.">
+              <Field.Label>Radio Cult tag</Field.Label>
+              <TextInput
+                value={settings.defaults.trackTag}
+                placeholder="show"
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  patch('defaults.trackTag', e.target.value)
+                }
+              />
+              <Field.Hint />
+            </Field.Root>
+          </Grid.Item>
           <Grid.Item col={12} direction="column" alignItems="stretch">
             <Field.Root hint="Default description for Mixcloud / SoundCloud publishes">
               <Field.Label>Description</Field.Label>

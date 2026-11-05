@@ -15,6 +15,7 @@ Built by [Sister Midnight FM](https://radio.sistermidnight.org/), a community ra
 - **Automatic link write-back**: when Radio Cult finishes transferring, the resulting SoundCloud/Mixcloud URLs are saved onto your episode entry automatically (checked every 10 minutes by a cron sweep, on page polls, and on demand). Publishes done by hand in the Radio Cult dashboard are picked up too.
 - **Edit-view side panel** on your episode content type showing upload/publish state, with a button to open the uploader.
 - **Title sync**: renaming an episode in Strapi renames the Radio Cult track.
+- **Radio Cult tag**: optionally add one fixed media tag (e.g. `show`) to every track uploaded from Strapi, so uploads are easy to find and group in Radio Cult.
 - **Works with *your* content model**: a settings page maps your own content type and field names — nothing is imposed on your schema, and the plugin keeps its bookkeeping in its own hidden content type.
 - **Themeable**: colour presets, a handful of colour overrides, a font (system or Google Fonts) and your own logo on the uploader page.
 
@@ -64,7 +65,7 @@ Open **Settings → Radio Cult Uploader → Configuration**:
    | Tags/genres relation | relation | Entries become publish tags (pick the label field too) |
    | Show relation | relation | Optional — names the uploader browser tab |
 
-3. **Publish defaults** — default artist (your station name) and default publish description.
+3. **Publish defaults** — default artist (your station name), default publish description, and an optional **Radio Cult tag**. The tag (e.g. `show`) is added to every track uploaded from Strapi. It is created in your Radio Cult media library if it doesn't exist yet. It is a Radio Cult tag only, so it is never sent to Mixcloud or SoundCloud. Leave it blank for no tag.
 4. **Uploader theme** — pick a preset (Paper, Midnight, Slate), a font (the system font or one of the bundled Google Fonts), tweak the six main colours, and set a station name and a logo (upload the logo in the Media Library and paste its URL). The preview updates live.
    Google Fonts are fetched from `fonts.googleapis.com` / `fonts.gstatic.com` when a Google font is selected. If you have tightened `strapi::security`'s CSP, add those hosts to `style-src` and `font-src`, or stay on **System default**.
 5. Check **Diagnostics** at the bottom — it warns if your Node version or body-size limit will block uploads, or if cron is disabled.
@@ -86,6 +87,7 @@ Any admin with access to your episode content type can use the uploader. The set
 
 - **One station per Strapi instance.** The plugin talks to a single Radio Cult station.
 - **Mixcloud publishes may 402.** Radio Cult's docs say 402 means "not on your plan", but their Mixcloud endpoint has been observed returning `402 Internal server error` for *every* request even on plans where SoundCloud publishing works — a fault on Radio Cult's side. If that happens: publish the track by hand in the Radio Cult dashboard (Media → the track → Actions → Upload to Mixcloud). The plugin still detects the finished publish and saves the link to your entry (it watches recently uploaded tracks for up to 7 days).
+- **Radio Cult tag** is applied to new uploads only. Tracks uploaded before you set it are not retagged; tag those in the Radio Cult dashboard. If the tag can't be found, created or attached, the upload still succeeds, and the uploader shows a warning.
 - **m4a artwork**: artwork can only be embedded into mp3 files; m4a uploads reach Radio Cult without an image.
 - **Artwork formats**: jpeg/png only; ≤10MB for embedding, ≤2MB for SoundCloud/Mixcloud publish artwork (the plugin picks the largest fitting size Strapi has generated).
 - **Rate limits**: Radio Cult 429s are respected with automatic backoff; the UI tells you when to retry.

@@ -220,6 +220,38 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
   }
 
   /**
+   * Id of the station's media tag called `name` (matched case-insensitively),
+   * creating the tag on Radio Cult if it doesn't exist yet.
+   */
+  async function resolveTagId(name: string): Promise<string> {
+    const res = await rcFetch('/media/tag', { method: 'GET' }, 30_000);
+    const body: any = await res.json().catch(() => ({}));
+    const tags: any[] = Array.isArray(body?.tags) ? body.tags : [];
+    const wanted = name.toLowerCase();
+    const existing = tags.find((tag) => cleanString(tag?.name)?.toLowerCase() === wanted);
+    if (existing?.id) return existing.id;
+
+    const created = await rcFetch(
+      '/media/tag',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      },
+      30_000
+    );
+    const createdBody: any = await created.json().catch(() => ({}));
+    const id = createdBody?.tag?.id;
+    if (!id) {
+      throw new Error(
+        `unexpected create-tag response: ${JSON.stringify(createdBody).slice(0, 200)}`
+      );
+    }
+    strapi.log.info(`radiocult: created media tag "${name}" (${id})`);
+    return id;
+  }
+
+  /**
    * Summary of the entry image for the uploader page: preview URL plus
    * whether a jpeg/png variant small enough for SoundCloud's 2MB limit exists.
    */
@@ -327,6 +359,21 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
         warnings.push('m4a file: artwork cannot be embedded, so the Radio Cult track will have no image');
       }
 
+      // The configured Radio Cult tag is attached at upload. A tag problem
+      // never blocks the upload itself — it just becomes a warning.
+      const trackTag = cleanString(defaults.trackTag);
+      let tagId: string | null = null;
+      if (trackTag) {
+        try {
+          tagId = await resolveTagId(trackTag);
+        } catch (error) {
+          warnings.push(
+            `Could not find or create the Radio Cult tag "${trackTag}" — track uploaded without it`
+          );
+          strapi.log.warn(`radiocult: tag "${trackTag}" lookup failed for ${documentId}: ${error}`);
+        }
+      }
+
       try {
         const formData = new FormData();
         const mime = ext === '.mp3' ? 'audio/mpeg' : 'audio/mp4';
@@ -336,6 +383,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
           filename
         );
         formData.append('metadata', JSON.stringify({ title, filename, artist, album }));
+        if (tagId) formData.append('tagIds', tagId);
 
         // No timeout: large files legitimately take a long time to transfer.
         const res = await rcFetch('/media/track', { method: 'POST', body: formData });
@@ -345,6 +393,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
           throw new RcHttpError(
             502,
             `Unexpected Radio Cult response: ${JSON.stringify(body).slice(0, 300)}`
+          );
+        }
+        if (tagId && body?.assignments?.tags?.failed?.length) {
+          warnings.push(
+            `Radio Cult could not add the tag "${trackTag}" to the track — add it in the Radio Cult dashboard`
+          );
+          strapi.log.warn(
+            `radiocult: tag ${tagId} not assigned to track ${trackId} (${documentId})`
           );
         }
 
@@ -365,7 +421,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
           );
         }
 
-        strapi.log.info(`radiocult: uploaded track ${trackId} for entry ${documentId}`);
+        strapi.log.info(
+          `radiocult: uploaded track ${trackId} for entry ${documentId}${tagId ? ` with tag "${trackTag}"` : ''}`
+        );
         return { trackId, warnings };
       } finally {
         if (embeddedTmpPath) await fs.promises.unlink(embeddedTmpPath).catch(() => {});

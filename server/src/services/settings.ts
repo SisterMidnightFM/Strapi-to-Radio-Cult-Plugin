@@ -46,7 +46,12 @@ export interface ThemeSettings {
 export interface PluginSettings {
   credentials: { apiKey: string; stationId: string; enabled: boolean };
   mapping: FieldMap;
-  defaults: { artist: string; description: string };
+  defaults: {
+    artist: string;
+    description: string;
+    /** Radio Cult media tag added to every uploaded track ('' = none). Radio Cult only. */
+    trackTag: string;
+  };
   theme: ThemeSettings;
 }
 
@@ -64,7 +69,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
     showRelation: null,
     showLabelField: null,
   },
-  defaults: { artist: '', description: '' },
+  defaults: { artist: '', description: '', trackTag: '' },
   theme: { preset: 'paper', overrides: {}, fontFamily: 'system', logoUrl: null, stationName: '' },
 };
 
