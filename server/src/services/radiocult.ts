@@ -359,8 +359,10 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
         warnings.push('m4a file: artwork cannot be embedded, so the Radio Cult track will have no image');
       }
 
-      // The configured Radio Cult tag is attached at upload. A tag problem
-      // never blocks the upload itself — it just becomes a warning.
+      // The configured Radio Cult tag is attached once the track exists, via
+      // the dedicated tag endpoint — sending `tagIds` with the upload made
+      // Radio Cult reject the whole form. A tag problem never blocks the
+      // upload itself; it just becomes a warning.
       const trackTag = cleanString(defaults.trackTag);
       let tagId: string | null = null;
       if (trackTag) {
@@ -383,7 +385,6 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
           filename
         );
         formData.append('metadata', JSON.stringify({ title, filename, artist, album }));
-        if (tagId) formData.append('tagIds', tagId);
 
         // No timeout: large files legitimately take a long time to transfer.
         const res = await rcFetch('/media/track', { method: 'POST', body: formData });
@@ -395,15 +396,6 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
             `Unexpected Radio Cult response: ${JSON.stringify(body).slice(0, 300)}`
           );
         }
-        if (tagId && body?.assignments?.tags?.failed?.length) {
-          warnings.push(
-            `Radio Cult could not add the tag "${trackTag}" to the track — add it in the Radio Cult dashboard`
-          );
-          strapi.log.warn(
-            `radiocult: tag ${tagId} not assigned to track ${trackId} (${documentId})`
-          );
-        }
-
         try {
           await records().upsert(map.contentType!, documentId, {
             trackId,
@@ -421,8 +413,23 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
           );
         }
 
+        let tagged = false;
+        if (tagId) {
+          try {
+            await rcFetch(`/media/track/${trackId}/tag/${tagId}`, { method: 'PUT' }, 30_000);
+            tagged = true;
+          } catch (error) {
+            warnings.push(
+              `Radio Cult could not add the tag "${trackTag}" to the track — add it in the Radio Cult dashboard`
+            );
+            strapi.log.warn(
+              `radiocult: tag ${tagId} not assigned to track ${trackId} (${documentId}): ${error}`
+            );
+          }
+        }
+
         strapi.log.info(
-          `radiocult: uploaded track ${trackId} for entry ${documentId}${tagId ? ` with tag "${trackTag}"` : ''}`
+          `radiocult: uploaded track ${trackId} for entry ${documentId}${tagged ? ` with tag "${trackTag}"` : ''}`
         );
         return { trackId, warnings };
       } finally {
